@@ -214,7 +214,6 @@ export function PaymentSection({ application }: { application: ApplicationDetail
           {offer && (
             <span>
               Razılaşdırılmış məbləğ: <b>{formatMoney(offer.total)}</b>
-              <span className="text-muted-foreground"> ({formatMoney(offer.totalAzn, 'AZN')})</span>
             </span>
           )}
           {application.payment && (

@@ -1,7 +1,7 @@
 import { Check, Loader2, Send } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
-import { useAcceptCounterOffer, useSendFinalPrice, useSendPriceOffer, useUsdRate } from '@/api/hooks'
+import { useAcceptCounterOffer, useSendFinalPrice, useSendPriceOffer } from '@/api/hooks'
 import type { ApplicationDetails, PriceOffer } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
-import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
+import { formatDateTime, formatMoney } from '@/lib/format'
 
 function Amount({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
   return (
@@ -22,11 +22,8 @@ function Amount({ label, children, hint }: { label: string; children: ReactNode;
   )
 }
 
-const toAzn = (usd: number, rate: number) => formatMoney(Math.round(usd * rate * 100) / 100, 'AZN')
-
-/** FR-32: the admin sees the market and expert prices, enters the final price and sees its AZN equivalent before sending. */
+/** FR-32: the admin sees the market and expert prices, enters the final price in USD. */
 function OfferForm({ application }: { application: ApplicationDetails }) {
-  const rate = useUsdRate(true)
   const send = useSendPriceOffer(application.id)
   const [price, setPrice] = useState('')
   const [travelFee, setTravelFee] = useState('')
@@ -45,38 +42,32 @@ function OfferForm({ application }: { application: ApplicationDetails }) {
 
   return (
     <div className="grid gap-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Amount label="Bazar qiyməti (müraciətçi)">
           {application.marketPrice !== null ? formatMoney(application.marketPrice, application.marketPriceCurrency ?? '') : null}
         </Amount>
         <Amount label="Ekspert qiyməti">
           {application.expertRequest?.expertPrice != null ? formatMoney(application.expertRequest.expertPrice) : null}
         </Amount>
-        <Amount label="Mərkəzi Bank məzənnəsi">
-          {rate.data ? `1 USD = ${rate.data.aznPerUsd} AZN` : rate.isError ? 'alınmadı' : '…'}
-          {rate.data && <span className="ml-1 font-normal text-muted-foreground">({formatDate(rate.data.date)})</span>}
-        </Amount>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="grid gap-1.5">
           <Label htmlFor="offer-price" className="text-xs text-muted-foreground">Yekun qiymət (USD) *</Label>
           <Input id="offer-price" type="number" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} />
-          {rate.data && priceValue > 0 && <span className="text-xs text-muted-foreground">≈ {toAzn(priceValue, rate.data.aznPerUsd)}</span>}
         </div>
         {application.travelFeeRequired && (
           <div className="grid gap-1.5">
             <Label htmlFor="travel-fee" className="text-xs text-muted-foreground">Yol haqqı (USD) * — Bakıdan kənar</Label>
             <Input id="travel-fee" type="number" min="0" step="0.01" value={travelFee} onChange={(event) => setTravelFee(event.target.value)} />
-            {rate.data && feeValue > 0 && <span className="text-xs text-muted-foreground">≈ {toAzn(feeValue, rate.data.aznPerUsd)}</span>}
           </div>
         )}
       </div>
       <p className="text-xs text-muted-foreground">
         {application.abroad
           ? 'Xaricdəki müraciətçidən əvvəlcə ekspertin dediyi avadanlığı tapa bilib-bilmədiyi soruşulacaq, təklif ondan sonra göndəriləcək (yol haqqı tətbiq olunmur).'
-          : 'Müraciətçi təklifi USD və AZN ilə alacaq: Razıyam / Əks-təklif / İmtina.'}
+          : 'Müraciətçi təklifi USD ilə alacaq: Razıyam / Əks-təklif / İmtina.'}
       </p>
-      <Button className="w-fit" disabled={!valid || send.isPending || rate.isError} onClick={submit}>
+      <Button className="w-fit" disabled={!valid || send.isPending} onClick={submit}>
         {send.isPending ? <Loader2 className="animate-spin" /> : <Send />}
         {application.abroad ? 'Avadanlıq sualını göndər' : 'Qiymət təklifini göndər'}
       </Button>
@@ -99,9 +90,7 @@ function OfferSummary({ offer, selfArrival }: { offer: PriceOffer; selfArrival: 
       <div className="grid gap-3 sm:grid-cols-4">
         <Amount label="Xidmət haqqı (cari)">{formatMoney(offer.servicePrice)}</Amount>
         <Amount label="Tətbiq olunan yol haqqı">{formatMoney(offer.appliedTravelFee)}</Amount>
-        <Amount label="Cəmi" hint={`1 USD = ${offer.aznRate} AZN (${formatDate(offer.rateDate)})`}>
-          {formatMoney(offer.total)} · {formatMoney(offer.totalAzn, 'AZN')}
-        </Amount>
+        <Amount label="Cəmi">{formatMoney(offer.total)}</Amount>
         <Amount label="Müraciətçinin qərarı" hint={offer.decisionDate ? formatDateTime(offer.decisionDate) : undefined}>
           {offer.decisionName ? (
             <Badge variant="secondary" className={offer.decisionName === 'Razıyam' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}>
@@ -162,7 +151,6 @@ function CounterOfferActions({ application, offer }: { application: ApplicationD
             <div className="grid gap-1.5">
               <Label htmlFor="final-price">Son qiymət (USD)</Label>
               <Input id="final-price" type="number" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} />
-              {Number(price) > 0 && <span className="text-xs text-muted-foreground">≈ {toAzn(Number(price), offer.aznRate)}</span>}
             </div>
           )}
           <DialogFooter>

@@ -116,14 +116,6 @@ export function useRejectNotSolvable(id: number) {
   )
 }
 
-export function useUsdRate(enabled: boolean) {
-  return useQuery({
-    queryKey: ['usd-rate'],
-    queryFn: () => call(api.GET('/api/v1/exchange-rates/usd')),
-    enabled,
-    staleTime: 10 * 60_000,
-  })
-}
 
 export function useSendPriceOffer(id: number) {
   return useApplicationMutation(id, (body: { price: number; travelFee: number | null }) =>

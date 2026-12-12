@@ -1019,43 +1019,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/exchange-rates/usd": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ExchangeRate"];
-                        "application/json": components["schemas"]["ExchangeRate"];
-                        "text/json": components["schemas"]["ExchangeRate"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/experts": {
         parameters: {
             query?: never;
@@ -1331,12 +1294,6 @@ export interface components {
             tag: components["schemas"]["StringSegment"];
             isWeak: boolean;
         };
-        ExchangeRate: {
-            /** Format: double */
-            aznPerUsd: number;
-            /** Format: date */
-            date: string;
-        };
         ExpertDto: {
             /** Format: int32 */
             id: number;
@@ -1463,10 +1420,6 @@ export interface components {
             /** Format: double */
             travelFee: null | number;
             /** Format: double */
-            aznRate: number;
-            /** Format: date */
-            rateDate: string;
-            /** Format: double */
             counterPrice: null | number;
             /** Format: double */
             lastPrice: null | number;
@@ -1481,8 +1434,6 @@ export interface components {
             appliedTravelFee: number;
             /** Format: double */
             total: number;
-            /** Format: double */
-            totalAzn: number;
         };
         RecordPaymentRequest: {
             /** Format: double */
